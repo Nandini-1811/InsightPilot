@@ -1,43 +1,59 @@
-# Deploying InsightPilot
+# InsightPilot Deployment
 
-Backend (FastAPI) on Railway, frontend (Next.js) on Vercel. Deploy the backend first so the frontend can point at it.
+InsightPilot is deployed using **Vercel** for the frontend and **Render** for the backend.
 
-## 1. Backend on Railway
+## Live Links
 
-1. Railway, New Project, Deploy from GitHub repo, pick `InsightPilot`.
-2. Service Settings, **Root Directory** = `backend`. (This also makes Railway ignore anything at the repo root.)
-3. Variables:
-   - `OPENROUTER_API_KEY` = your OpenRouter key
-   - `ALLOWED_ORIGINS` = `http://localhost:3000` for now (you add the Vercel URL in step 3)
-4. Settings, Networking, **Generate Domain**.
-5. Check `https://<your-service>.up.railway.app/` returns `{"message": "...", "status": "Running"}` and `/docs` opens.
+- **Frontend:** https://insight-pilot-ashen.vercel.app/
+- **Backend API:** https://insightpilot-api-liyw.onrender.com
+- **API Documentation:** https://insightpilot-api-liyw.onrender.com/docs
 
-`backend/railway.json` already sets the start command (`uvicorn app.main:app --host 0.0.0.0 --port $PORT`) and the health check.
+## Backend – Render
 
-## 2. Frontend on Vercel
+1. Create a Web Service using the GitHub repository.
+2. Set the root directory to `backend`.
+3. Configure:
 
-1. Vercel, Add New Project, import `InsightPilot`.
-2. **Root Directory** = `frontend` (framework is detected as Next.js).
-3. Environment Variables: `NEXT_PUBLIC_API_URL` = your Railway domain, with `https://` and no trailing slash.
-4. Deploy.
+| Setting | Value |
+|---|---|
+| Build Command | `pip install -r requirements.txt` |
+| Start Command | `uvicorn app.main:app --host 0.0.0.0 --port $PORT` |
 
-`NEXT_PUBLIC_*` values are baked in at build time, so redeploy the frontend whenever you change this one.
+4. Add environment variables:
 
-## 3. Connect them (CORS)
+```env
+OPENROUTER_API_KEY=your_openrouter_api_key
+ALLOWED_ORIGINS=http://localhost:3000,https://insight-pilot-ashen.vercel.app
+```
 
-1. Copy your Vercel production URL, for example `https://insightpilot-xyz.vercel.app`.
-2. In Railway set `ALLOWED_ORIGINS` = `http://localhost:3000,https://insightpilot-xyz.vercel.app` (no trailing slashes).
-3. Optional, to allow Vercel preview URLs too: `ALLOWED_ORIGIN_REGEX` = `https://.*\.vercel\.app`.
-4. Railway redeploys on a variable change. Then open the Vercel site and upload a CSV.
+## Frontend – Vercel
 
-## 4. Local development
+1. Import the GitHub repository into Vercel.
+2. Set the root directory to `frontend`.
+3. Add the environment variable:
 
-- Backend: `cd backend`, copy `.env.example` to `.env`, then `pip install -r requirements.txt` and `uvicorn app.main:app --reload`.
-- Frontend: `cd frontend`, copy `.env.example` to `.env.local`, then `npm install` and `npm run dev`.
+```env
+NEXT_PUBLIC_API_URL=https://insightpilot-api-liyw.onrender.com
+```
 
-## Troubleshooting
+4. Deploy the application.
 
-- Upload fails in the browser with a CORS error in the console: the Vercel URL is missing from `ALLOWED_ORIGINS`, or has a trailing slash.
-- Upload goes to `127.0.0.1`: `NEXT_PUBLIC_API_URL` was not set before the Vercel build. Set it, then redeploy.
-- AI Summary returns 500 "OPENROUTER_API_KEY is not set": add the key in Railway variables.
-- AI Summary fails intermittently: the backend uses OpenRouter's free models, which are rate limited and rotate. The service tries three in order.
+## Local Development
+
+**Backend:**
+```bash
+cd backend
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+```
+
+**Frontend:**
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Create `.env` in `backend/` and `.env.local` in `frontend/` using the environment variables above, with the appropriate local API URL.
+
+For local development, the frontend runs at `http://localhost:3000` and the backend at `http://127.0.0.1:8000`.
